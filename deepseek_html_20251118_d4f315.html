@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة الأدمن</title>
+    <style>
+        body { font-family: Arial; padding: 20px; background: #f5f5f5; }
+        .container { max-width: 1200px; margin: auto; background: white; padding: 20px; border-radius: 10px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 12px; border: 1px solid #ddd; text-align: right; }
+        th { background: #007bff; color: white; }
+        .tabs { margin-bottom: 20px; }
+        .tab { padding: 10px 20px; margin: 0 5px; background: #eee; border: none; cursor: pointer; }
+        .tab.active { background: #007bff; color: white; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>👨‍💼 لوحة تحكم الأدمن</h1>
+        
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('firebase')">بيانات Firebase</button>
+            <button class="tab" onclick="showTab('local')">بيانات التخزين المحلي</button>
+        </div>
+
+        <div id="firebaseTab">
+            <h3>📊 البيانات من Firebase</h3>
+            <div id="firebaseData">جاري تحميل البيانات...</div>
+        </div>
+
+        <div id="localTab" style="display:none">
+            <h3>💾 البيانات من التخزين المحلي</h3>
+            <div id="localData"></div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-app.js";
+        import { getFirestore, collection, getDocs, orderBy, query } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCMaAKjCgwQ7Xc_JfR6_AUkxHQqTgLZP10",
+            authDomain: "adelo-a8830.firebaseapp.com",
+            projectId: "adelo-a8830",
+            storageBucket: "adelo-a8830.firebasestorage.app",
+            messagingSenderId: "126087685466",
+            appId: "1:126087685466:web:feddd6b4c8ff1e8c36bf63"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        // تحميل بيانات Firebase
+        async function loadFirebaseData() {
+            try {
+                const q = query(collection(db, "users"), orderBy("timestamp", "desc"));
+                const querySnapshot = await getDocs(q);
+                
+                let html = '<table><tr><th>الاسم</th><th>البريد</th><th>الهاتف</th><th>التاريخ</th></tr>';
+                
+                querySnapshot.forEach((doc) => {
+                    const user = doc.data();
+                    const date = user.timestamp ? user.timestamp.toDate().toLocaleString('ar-SA') : 'غير محدد';
+                    
+                    html += `
+                        <tr>
+                            <td>${user.name}</td>
+                            <td>${user.email}</td>
+                            <td>${user.phone}</td>
+                            <td>${date}</td>
+                        </tr>
+                    `;
+                });
+                
+                html += '</table>';
+                document.getElementById('firebaseData').innerHTML = html;
+                
+            } catch (error) {
+                document.getElementById('firebaseData').innerHTML = 
+                    '<p style="color:red">خطأ في تحميل بيانات Firebase: ' + error.message + '</p>';
+            }
+        }
+
+        // تحميل البيانات المحلية
+        function loadLocalData() {
+            const users = JSON.parse(localStorage.getItem('users') || '[]');
+            
+            if (users.length === 0) {
+                document.getElementById('localData').innerHTML = '<p>لا توجد بيانات في التخزين المحلي</p>';
+                return;
+            }
+
+            let html = '<table><tr><th>الاسم</th><th>البريد</th><th>الهاتف</th><th>التاريخ</th><th>المصدر</th></tr>';
+            
+            users.forEach(user => {
+                html += `
+                    <tr>
+                        <td>${user.name}</td>
+                        <td>${user.email}</td>
+                        <td>${user.phone}</td>
+                        <td>${user.date}</td>
+                        <td>${user.source || 'local'}</td>
+                    </tr>
+                `;
+            });
+            
+            html += '</table>';
+            document.getElementById('localData').innerHTML = html;
+        }
+
+        // تبديل التبويبات
+        function showTab(tabName) {
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('[id$="Tab"]').forEach(tab => tab.style.display = 'none');
+            
+            event.target.classList.add('active');
+            document.getElementById(tabName + 'Tab').style.display = 'block';
+            
+            if (tabName === 'local') {
+                loadLocalData();
+            }
+        }
+
+        // تحميل البيانات عند فتح الصفحة
+        loadFirebaseData();
+        loadLocalData();
+    </script>
+</body>
+</html>
